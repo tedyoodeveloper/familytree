@@ -115,6 +115,7 @@
           <button class="nav-tab" data-view="admin" data-admin-only role="tab">Members</button>
           <button class="nav-tab" data-view="vault" data-vault-only role="tab">Vault</button>
           <button class="nav-tab" data-view="history" data-admin-only role="tab">History</button>
+          <button class="nav-tab" data-view="tedslife" data-admin-only role="tab">Ted's Life</button>
         </nav>
       </div>
       <div class="topbar-right">
@@ -1630,6 +1631,35 @@
         </div>
         <div class="panel" id="gift-reports-panel" hidden></div>
       </div>
+    </main>
+
+    <!-- ===== TED'S LIFE (admin-only interactive presentation) ===== -->
+    <main id="view-tedslife" class="view" hidden>
+      <section class="tedslife" id="tedslife-deck" aria-label="Ted's Life presentation">
+        <div class="tedslife-stage" id="tedslife-stage">
+          <svg class="tedslife-map" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A map of the United States tracing Ted's journey between cities">
+            <g class="tedslife-camera" id="tedslife-camera">
+              <path class="tedslife-land" d="M150,150 L250,150 L400,150 L560,160 L618,175 L648,150 L688,150 L712,205 L760,192 L800,182 L868,175 L858,214 L846,255 L856,300 L862,352 L882,410 L905,468 L900,560 L872,505 L842,486 L820,500 L772,505 L700,510 L612,558 L500,540 L432,505 L302,500 L182,470 L132,352 L146,240 L150,150 Z" />
+              <!-- Home states, called out so the western leg reads clearly -->
+              <path class="tedslife-state tedslife-state-ca" d="M148,242 L132,352 L158,430 L180,468 L208,460 L163,336 L160,250 Z" />
+              <path class="tedslife-state tedslife-state-nv" d="M160,250 L250,250 L238,388 L200,420 L163,336 Z" />
+              <text class="tedslife-state-label ca" x="150" y="412" text-anchor="middle" transform="rotate(-60 150 412)">California</text>
+              <text class="tedslife-state-label nv" x="206" y="300" text-anchor="middle">Nevada</text>
+              <!-- route paths + city pins are injected by TedsLifeView.buildScene() -->
+            </g>
+          </svg>
+          <div class="tedslife-vignette" aria-hidden="true"></div>
+          <div class="tedslife-chapno" id="tedslife-chapno" aria-live="polite"></div>
+          <div class="tedslife-photos" id="tedslife-photos" hidden></div>
+          <div class="tedslife-card" id="tedslife-card"></div>
+        </div>
+        <div class="tedslife-controls">
+          <button class="tedslife-arrow" id="tedslife-prev" type="button" aria-label="Previous chapter">‹</button>
+          <div class="tedslife-dots" id="tedslife-dots" role="tablist" aria-label="Chapters"></div>
+          <button class="tedslife-arrow" id="tedslife-next" type="button" aria-label="Next chapter">›</button>
+          <button class="btn btn-secondary tedslife-present" id="tedslife-present" type="button">⤢ Present</button>
+        </div>
+      </section>
     </main>
 
     <!-- ===== LINK FAMILY MODAL ===== -->

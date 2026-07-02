@@ -3683,6 +3683,8 @@ const Views = {
     // Family role gets Calendar (read-only); everything else in the
     // admin-only set still bounces them to Tree.
     if ((name === 'admin' || name === 'gifts' || name === 'dashboard' || name === 'history') && !Auth.isAdmin()) name = 'tree';
+    // v4.66: Ted's Life is an admin-only personal presentation page.
+    if (name === 'tedslife' && !Auth.isAdmin()) name = 'tree';
     if (name === 'calendar' && !Auth.canViewCalendar()) name = 'tree';
     if (name === 'vault' && !Auth.canAccessVault()) name = 'tree';
     if (name === 'events' && !Auth.isAdmin() && !userEventsList().length) name = 'tree';
@@ -3710,6 +3712,7 @@ const Views = {
     $('#view-events').hidden       = name !== 'events';
     $('#view-calendar').hidden     = name !== 'calendar';
     $('#view-gifts').hidden        = name !== 'gifts';
+    $('#view-tedslife').hidden     = name !== 'tedslife';
     // Leaving the dashboard: stop its background clock interval (v4.56).
     if (name !== 'dashboard') DashboardView.stopClock();
     // Defer the heavy per-view render to a fresh task. The click handler
@@ -3732,6 +3735,7 @@ const Views = {
       if (name === 'events')    EventsView.render();
       if (name === 'calendar')  CalendarView.render();
       if (name === 'gifts')     GiftsView.render();
+      if (name === 'tedslife')  TedsLifeView.render();
       if (name === 'myfamily')  MyFamilyView.render();
       if (name === 'mykids')    MyKidsView.render();
       if (name === 'recipes')   RecipesView.render();
@@ -3740,6 +3744,328 @@ const Views = {
       if (name === 'stories')   StoriesView.render();
       if (name === 'tree')      Canvas.renderAll();
     }, 0);
+  },
+};
+
+// -------------------- TED'S LIFE VIEW (admin-only presentation) --------------------
+// A cinematic, keyboard-driven slide deck built around a hand-drawn SVG map of
+// the US. Each chapter flies the "camera" to a city, drops a pulsing pin, draws
+// the next leg of the journey, and reveals a story card with animated fun-fact
+// counters. Zero dependencies; CSP-safe (all listeners via on(), no inline JS).
+//
+// Everything editable lives in CHAPTERS + CITIES below — tweak copy, add a year,
+// or adjust a stat in one place.
+const TedsLifeView = {
+  ZOOM: 2.4,                 // camera zoom level when focused on a city
+  current: 0,
+  _built: false,
+  _routeCum: [],             // cumulative route length at each stop
+  _routeTotal: 0,
+  _routeEl: null,
+
+  // City coordinates in the map's 0..1000 x 0..620 viewBox (west→east, north→south).
+  // ldx/ldy/anchor nudge each label so they don't collide on the zoomed-out view.
+  CITIES: {
+    sf:      { x: 130, y: 350, name: 'San Francisco', ldx: -10, ldy: 4,  anchor: 'end' },
+    reno:    { x: 168, y: 330, name: 'Reno',          ldx: 9,   ldy: -10, anchor: 'start' },
+    vegas:   { x: 205, y: 402, name: 'Las Vegas',     ldx: 8,   ldy: 17,  anchor: 'start' },
+    houston: { x: 695, y: 505, name: 'Houston',       ldx: 0,   ldy: -14, anchor: 'middle' },
+  },
+  // The journey, in order, as a polyline through the cities above.
+  ROUTE_STOPS: ['reno', 'vegas', 'houston', 'sf', 'vegas'],
+
+  CHAPTERS: [
+    {
+      type: 'title',
+      kicker: 'A life in five cities',
+      title: "Ted's Life",
+      sub: 'From the high desert of Nevada to the Bay — and all the way back.',
+      hint: 'Press → or Space to begin · ⤢ Present for fullscreen',
+    },
+    {
+      type: 'city', city: 'reno',
+      kicker: 'Chapter 01 · Where it began',
+      title: 'Reno, Nevada', place: 'Born here',
+      body: 'The whole story starts up in the high desert of northern Nevada — the Biggest Little City in the World, with Lake Tahoe right over the hill.',
+      chips: ['🎂 Born here', '🏔️ High desert'],
+      photos: [
+        { src: 'assets/tedslife/reno-arch.jpg', title: 'The Reno Arch',
+          note: 'First raised in 1926. The slogan “The Biggest Little City in the World” won a $100 contest in 1929 — and still glows over Virginia Street tonight.' },
+        { src: 'assets/tedslife/lake-tahoe.jpg', title: 'Lake Tahoe',
+          note: 'Just up the hill: the second-deepest lake in the U.S. (1,645 ft), and so clear you can spot a dinner plate ~70 ft down.' },
+        { src: 'assets/tedslife/heavenly.jpg', title: 'Heavenly, above Tahoe',
+          note: 'Drop into a run in Nevada and ski clear across the state line into California — the whole lake spread out below you.' },
+      ],
+    },
+    {
+      type: 'city', city: 'vegas', routeStop: 1,
+      kicker: 'Chapter 02 · Growing up',
+      title: 'Las Vegas, Nevada', place: 'Moved here in the 4th grade',
+      body: 'We moved south to Las Vegas when I was in 4th grade, and I stayed all the way through my sophomore year of college.',
+      funfact: { big: 5, label: 'elementary schools across Reno & Las Vegas', note: 'Five of them! New school, new friends — over and over.' },
+      chips: ['🎒 4th grade → college', '🌵 Mojave kid'],
+      photos: [
+        { src: 'assets/tedslife/vegas-sign.jpg', title: 'Welcome to Fabulous Las Vegas',
+          note: 'Designed by Betty Willis in 1959. She never copyrighted it — she called the sign her gift to the city, so anyone can use it.' },
+      ],
+    },
+    {
+      type: 'city', city: 'houston', routeStop: 2,
+      kicker: 'Chapter 03 · Out on my own',
+      title: 'Houston, Texas', place: 'Bought my first house · 7 years',
+      body: 'After college it was off to Texas — where I bought my very first house.',
+      counter: { target: 150000, prefix: '$', label: 'my first house', note: '…good luck finding that today 😅' },
+      chips: ['🏠 7 years', '🤠 Texas'],
+    },
+    {
+      type: 'city', city: 'sf', routeStop: 3,
+      kicker: 'Chapter 04 · The Bay years',
+      title: 'San Francisco, California', place: '14 years — my longest chapter',
+      body: 'Then west to San Francisco, where I stayed for fourteen years — longer than anywhere else I have lived.',
+      chips: ['🌉 14 years', '⭐ Longest chapter'],
+    },
+    {
+      type: 'city', city: 'vegas', routeStop: 4,
+      kicker: 'Chapter 05 · Full circle',
+      title: 'Back to Las Vegas', place: 'Home again',
+      body: 'And now — back to where I grew up. Full circle, home to Las Vegas.',
+      chips: ['🔁 Full circle', '🏜️ Home again'],
+    },
+    {
+      type: 'numbers', routeStop: 4,
+      kicker: 'The whole journey',
+      title: 'Ted, by the numbers',
+      stats: [
+        { target: 5, label: 'elementary schools' },
+        { target: 4, label: 'cities called home' },
+        { target: 4400, prefix: '~', suffix: ' mi', label: 'traveled, coast to coast' },
+        { target: 14, suffix: ' yrs', label: 'longest chapter (SF)' },
+      ],
+      outro: 'Four cities. One big loop. Still going. →',
+    },
+  ],
+
+  _svg(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  },
+  _reduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch (e) { return false; }
+  },
+
+  init() {
+    const deck = $('#tedslife-deck');
+    if (!deck) return;
+    this.buildScene();
+    this.buildDots();
+    on($('#tedslife-next'), 'click', () => this.next());
+    on($('#tedslife-prev'), 'click', () => this.prev());
+    on($('#tedslife-present'), 'click', () => this.togglePresent());
+    on(document, 'keydown', (e) => {
+      if (Views.current !== 'tedslife') return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); this.next(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); this.prev(); }
+      else if (e.key === 'Home') { e.preventDefault(); this.go(0); }
+      else if (e.key === 'End') { e.preventDefault(); this.go(this.CHAPTERS.length - 1); }
+    });
+    on(document, 'fullscreenchange', () => {
+      const b = $('#tedslife-present');
+      const fs = !!document.fullscreenElement;
+      if (b) b.textContent = fs ? '⤢ Exit' : '⤢ Present';
+      deck.classList.toggle('is-fullscreen', fs);
+    });
+  },
+
+  // Build the route geometry + inject the route paths and city pins once.
+  buildScene() {
+    const cam = $('#tedslife-camera');
+    if (!cam) return;
+    const pts = this.ROUTE_STOPS.map(c => this.CITIES[c]);
+    const cum = [0];
+    let total = 0;
+    for (let k = 1; k < pts.length; k++) {
+      total += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+      cum.push(total);
+    }
+    this._routeCum = cum;
+    this._routeTotal = total;
+    const d = 'M' + pts.map(p => `${p.x},${p.y}`).join(' L');
+    cam.appendChild(this._svg('path', { class: 'tedslife-route-faint', d }));
+    this._routeEl = this._svg('path', { class: 'tedslife-route', d });
+    cam.appendChild(this._routeEl);
+    Object.keys(this.CITIES).forEach(key => {
+      const c = this.CITIES[key];
+      const g = this._svg('g', { class: 'tedslife-pin', 'data-city': key });
+      g.appendChild(this._svg('circle', { class: 'tedslife-pin-halo', cx: c.x, cy: c.y, r: 13 }));
+      g.appendChild(this._svg('circle', { class: 'tedslife-pin-dot', cx: c.x, cy: c.y, r: 5 }));
+      const t = this._svg('text', {
+        class: 'tedslife-pin-label',
+        x: c.x + (c.ldx || 0), y: c.y + (c.ldy || 0),
+        'text-anchor': c.anchor || 'middle',
+      });
+      t.textContent = c.name;
+      g.appendChild(t);
+      cam.appendChild(g);
+    });
+  },
+
+  buildDots() {
+    const wrap = $('#tedslife-dots');
+    if (!wrap) return;
+    wrap.innerHTML = this.CHAPTERS.map((c, i) =>
+      `<button class="tedslife-dot" role="tab" data-i="${i}" aria-label="Chapter ${i + 1}"></button>`).join('');
+    $$('.tedslife-dot', wrap).forEach(d => on(d, 'click', () => this.go(+d.dataset.i)));
+  },
+
+  // Entry point from the router — always open on the title slide.
+  render() {
+    this.current = 0;
+    this.update();
+  },
+
+  go(i) {
+    this.current = clamp(i, 0, this.CHAPTERS.length - 1);
+    this.update();
+  },
+  next() { this.go(this.current + 1); },
+  prev() { this.go(this.current - 1); },
+
+  applyCamera(cam, reduce) {
+    const g = $('#tedslife-camera');
+    if (!g) return;
+    const tx = 500 - cam.scale * cam.cx;
+    const ty = 310 - cam.scale * cam.cy;
+    g.style.transition = reduce ? 'none' : '';
+    g.style.transform = `translate(${tx}px, ${ty}px) scale(${cam.scale})`;
+  },
+  setRoute(len, reduce) {
+    const p = this._routeEl;
+    if (!p) return;
+    p.style.transition = reduce ? 'none' : '';
+    p.style.strokeDasharray = this._routeTotal;
+    p.style.strokeDashoffset = (this._routeTotal - len);
+  },
+
+  update() {
+    const ch = this.CHAPTERS[this.current];
+    const reduce = this._reduced();
+    // Camera: focus a city, or pull back to the full map on title/numbers.
+    const cam = (ch.type === 'city')
+      ? { cx: this.CITIES[ch.city].x, cy: this.CITIES[ch.city].y, scale: this.ZOOM }
+      : { cx: 500, cy: 310, scale: 1 };
+    this.applyCamera(cam, reduce);
+    // Route: reveal up to this chapter's stop.
+    const len = (ch.routeStop == null) ? 0 : this._routeCum[ch.routeStop];
+    this.setRoute(len, reduce);
+    // Pins: light up the active city.
+    $$('.tedslife-pin').forEach(p =>
+      p.classList.toggle('is-active', ch.type === 'city' && p.dataset.city === ch.city));
+    // Chapter counter + dots.
+    const no = $('#tedslife-chapno');
+    if (no) no.textContent = `${this.current + 1} / ${this.CHAPTERS.length}`;
+    $$('.tedslife-dot').forEach((d, di) => {
+      d.classList.toggle('is-active', di === this.current);
+      d.setAttribute('aria-selected', di === this.current ? 'true' : 'false');
+    });
+    // Story card.
+    const card = $('#tedslife-card');
+    if (card) {
+      card.className = 'tedslife-card is-' + ch.type;
+      card.innerHTML = this.cardHTML(ch);
+      // Restart the entrance animation.
+      card.classList.remove('is-in');
+      void card.offsetWidth;
+      card.classList.add('is-in');
+      this.animateCounters(card, reduce);
+    }
+    // Photo rail (scrapbook of captioned photos, if this chapter has any).
+    const photos = $('#tedslife-photos');
+    if (photos) {
+      const list = ch.photos || [];
+      photos.hidden = !list.length;
+      photos.className = 'tedslife-photos' + (list.length === 1 ? ' is-single' : '');
+      photos.innerHTML = list.map((p, idx) =>
+        `<figure class="tedslife-photo" style="--i:${idx}">
+          <div class="tedslife-photo-frame"><img src="${escape(p.src)}" alt="${escape(p.title)}" loading="lazy"></div>
+          <figcaption><span class="tedslife-photo-title">${escape(p.title)}</span><span class="tedslife-photo-note">${escape(p.note || '')}</span></figcaption>
+        </figure>`).join('');
+    }
+    // Arrow enabled state.
+    const prev = $('#tedslife-prev'), next = $('#tedslife-next');
+    if (prev) prev.disabled = this.current === 0;
+    if (next) next.disabled = this.current === this.CHAPTERS.length - 1;
+  },
+
+  cardHTML(ch) {
+    if (ch.type === 'title') {
+      return `<p class="tedslife-kicker">${escape(ch.kicker)}</p>
+        <h1 class="tedslife-hero">${escape(ch.title)}</h1>
+        <p class="tedslife-sub">${escape(ch.sub)}</p>
+        <p class="tedslife-hint">${escape(ch.hint)}</p>`;
+    }
+    if (ch.type === 'numbers') {
+      const stats = ch.stats.map(s =>
+        `<div class="tedslife-stat"><span class="tedslife-stat-n" data-countto="${s.target}"${s.prefix ? ` data-pre="${escape(s.prefix)}"` : ''}${s.suffix ? ` data-suf="${escape(s.suffix)}"` : ''}>0</span><span class="tedslife-stat-l">${escape(s.label)}</span></div>`).join('');
+      return `<p class="tedslife-kicker">${escape(ch.kicker)}</p>
+        <h2 class="tedslife-title">${escape(ch.title)}</h2>
+        <div class="tedslife-stats">${stats}</div>
+        ${ch.outro ? `<p class="tedslife-outro">${escape(ch.outro)}</p>` : ''}`;
+    }
+    // city
+    let extra = '';
+    if (ch.funfact) {
+      extra += `<div class="tedslife-funfact">
+        <span class="tedslife-funfact-num" data-countto="${ch.funfact.big}">0</span>
+        <span class="tedslife-funfact-text">
+          <span class="tedslife-funfact-label">${escape(ch.funfact.label)}</span>
+          <span class="tedslife-funfact-note">${escape(ch.funfact.note || '')}</span>
+        </span></div>`;
+    }
+    if (ch.counter) {
+      extra += `<div class="tedslife-bignum">
+        <span class="tedslife-bignum-n" data-countto="${ch.counter.target}" data-pre="${escape(ch.counter.prefix || '')}"${ch.counter.suffix ? ` data-suf="${escape(ch.counter.suffix)}"` : ''}>0</span>
+        <span class="tedslife-bignum-l">${escape(ch.counter.label)}</span>
+        ${ch.counter.note ? `<span class="tedslife-bignum-note">${escape(ch.counter.note)}</span>` : ''}</div>`;
+    }
+    const chips = (ch.chips || []).map(c => `<span class="tedslife-chip">${escape(c)}</span>`).join('');
+    return `<p class="tedslife-kicker">${escape(ch.kicker)}</p>
+      <h2 class="tedslife-title">${escape(ch.title)}</h2>
+      ${ch.place ? `<p class="tedslife-place">${escape(ch.place)}</p>` : ''}
+      ${ch.body ? `<p class="tedslife-body">${escape(ch.body)}</p>` : ''}
+      ${extra}
+      ${chips ? `<div class="tedslife-chips">${chips}</div>` : ''}`;
+  },
+
+  animateCounters(root, reduce) {
+    $$('[data-countto]', root).forEach(el => {
+      const target = +el.dataset.countto;
+      const pre = el.dataset.pre || '', suf = el.dataset.suf || '';
+      const fmt = (n) => pre + Number(Math.round(n)).toLocaleString('en-US') + suf;
+      if (reduce) { el.textContent = fmt(target); return; }
+      const dur = 1200, t0 = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt(target * e);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      el.textContent = fmt(0);
+      requestAnimationFrame(step);
+    });
+  },
+
+  togglePresent() {
+    const el = $('#tedslife-deck');
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
   },
 };
 
@@ -9650,6 +9976,7 @@ async function init() {
   DashboardView.init();
   MyKidsView.init();
   RecipesView.init();
+  TedsLifeView.init();
   MemoriesView.init();
   AlbumsView.init();
   TimeCapsuleView.init();
@@ -10320,6 +10647,14 @@ function expandReminder(r, today, horizon) {
 // from changelog.json) so deploys with caching weirdness still show the
 // current version chip.
 const CHANGELOG = [
+  {
+    version: '4.67',
+    date: '2026-07-01',
+    title: "New: “Ted's Life” — an interactive map presentation (admin only)",
+    changes: [
+      "Added a new admin-only page, “Ted's Life”: a cinematic, keyboard-driven slide deck that traces the journey Reno → Las Vegas → Houston → San Francisco → back to Las Vegas across a hand-drawn US map (with California & Nevada called out as labeled home states). Each chapter flies the camera to a city, draws the next leg of the trip, reveals fun-fact counters (5 elementary schools, a $150k first house, ~4,400 miles), and shows captioned photos with a bit of history (the Reno Arch, Lake Tahoe, Heavenly, and the Las Vegas sign). Navigate with ← / → / space or the on-screen controls, and hit “Present” for fullscreen. Visible to admins only.",
+    ],
+  },
   {
     version: '4.65',
     date: '2026-06-23',

@@ -6051,3 +6051,234 @@ body.is-vault-authorized .nav-tab[data-vault-only] { display: inline-flex !impor
 @media (max-width: 640px) {
   .album-detail-head { flex-direction: column; }
 }
+
+/* ==========================================================================
+   TED'S LIFE — admin-only cinematic map presentation (v4.66)
+   Uses only the existing design tokens (brand/accent/ink/paper, shadows,
+   radii, spacing, motion). No new colors.
+   ========================================================================== */
+.tedslife {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-6) var(--space-8);
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.tedslife-stage {
+  position: relative;
+  width: 100%;
+  height: min(72vh, 720px);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--ink-200);
+  box-shadow: var(--shadow-lift), var(--edge-highlight);
+  background:
+    radial-gradient(130% 120% at 22% -10%, var(--paper-soft) 0%, var(--paper) 55%, var(--paper-veil) 100%);
+}
+.tedslife-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tedslife-camera {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform 1.15s var(--ease-out);
+}
+.tedslife-land {
+  fill: var(--paper-veil);
+  stroke: var(--brand-300);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+/* Home states — tinted + outlined so California vs Nevada read at a glance */
+.tedslife-state { fill-opacity: 0.15; stroke-width: 1.3; stroke-opacity: 0.6; stroke-linejoin: round; }
+.tedslife-state-ca { fill: var(--brand-500); stroke: var(--brand-700); }
+.tedslife-state-nv { fill: var(--accent-500); stroke: var(--accent-700); }
+.tedslife-state-label {
+  font-family: var(--font-sans); font-size: 11px; font-weight: 800;
+  letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.55;
+  paint-order: stroke; stroke: var(--paper); stroke-width: 2.5; stroke-linejoin: round;
+}
+.tedslife-state-label.ca { fill: var(--brand-700); }
+.tedslife-state-label.nv { fill: var(--accent-700); }
+.tedslife-route-faint {
+  fill: none;
+  stroke: var(--accent-300);
+  stroke-width: 2;
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.tedslife-route {
+  fill: none;
+  stroke: var(--accent-700);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px rgba(182, 116, 61, 0.35));
+  transition: stroke-dashoffset 1.15s var(--ease-out);
+}
+.tedslife-pin-dot { fill: var(--brand-700); stroke: #fff; stroke-width: 2; transition: fill 0.3s var(--ease-out); }
+.tedslife-pin-halo { fill: var(--accent-500); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.tedslife-pin.is-active .tedslife-pin-dot { fill: var(--accent-700); }
+.tedslife-pin.is-active .tedslife-pin-halo { animation: tedslife-pulse 1.8s var(--ease-out) infinite; }
+.tedslife-pin-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--ink-800);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+@keyframes tedslife-pulse {
+  0%   { opacity: 0.5; transform: scale(0.6); }
+  70%  { opacity: 0;   transform: scale(2.3); }
+  100% { opacity: 0;   transform: scale(2.3); }
+}
+.tedslife-vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgba(23, 38, 33, 0.10); }
+.tedslife-chapno {
+  position: absolute; top: var(--space-4); right: var(--space-5);
+  font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--ink-500); background: rgba(255, 255, 255, 0.72);
+  padding: 4px 11px; border-radius: 999px; backdrop-filter: blur(4px);
+}
+
+/* Story card */
+.tedslife-card {
+  position: absolute;
+  max-width: 440px;
+  padding: var(--space-6);
+  background: rgba(251, 248, 242, 0.92);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(8px);
+}
+.tedslife-card.is-city { left: var(--space-6); bottom: var(--space-6); }
+.tedslife-card.is-title,
+.tedslife-card.is-numbers { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 580px; }
+.tedslife-card.is-city.is-in { animation: tedslife-cardin 0.55s var(--ease-spring) both; }
+.tedslife-card.is-title.is-in,
+.tedslife-card.is-numbers.is-in { animation: tedslife-cardin-c 0.55s var(--ease-spring) both; }
+@keyframes tedslife-cardin {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes tedslife-cardin-c {
+  from { opacity: 0; transform: translate(-50%, -44%) scale(0.98); }
+  to   { opacity: 1; transform: translate(-50%, -50%); }
+}
+.tedslife-kicker {
+  font-family: var(--font-sans); font-size: 12px; font-weight: 800; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--accent-700); margin: 0 0 var(--space-2);
+}
+.tedslife-hero {
+  font-family: var(--font-display); font-size: clamp(40px, 7vw, 76px); line-height: 1;
+  letter-spacing: -0.03em; color: var(--brand-900); margin: 0 0 var(--space-3);
+}
+.tedslife-title {
+  font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 40px); line-height: 1.05;
+  letter-spacing: -0.02em; color: var(--brand-900); margin: 0 0 var(--space-2);
+}
+.tedslife-sub {
+  font-family: var(--font-display); font-style: italic; font-size: clamp(16px, 2vw, 22px);
+  color: var(--ink-700); margin: 0 0 var(--space-5);
+}
+.tedslife-hint { font-family: var(--font-sans); font-size: 14px; color: var(--ink-500); margin: 0; }
+.tedslife-place { font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--accent-700); margin: 0 0 var(--space-3); }
+.tedslife-body { font-family: var(--font-sans); font-size: 16px; line-height: 1.6; color: var(--ink-700); margin: 0 0 var(--space-4); }
+.tedslife-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.tedslife-chip {
+  font-family: var(--font-sans); font-size: 13px; font-weight: 600; color: var(--brand-900);
+  background: var(--tint-100); border: 1px solid var(--tint-200); padding: 5px 12px; border-radius: 999px;
+}
+.tedslife-funfact {
+  display: flex; align-items: center; gap: var(--space-4);
+  margin: 0 0 var(--space-4); padding: var(--space-4);
+  background: var(--tint-50); border: 1px solid var(--tint-200); border-radius: var(--radius);
+}
+.tedslife-funfact-num { font-family: var(--font-display); font-size: 56px; font-weight: 600; line-height: 1; color: var(--accent-700); }
+.tedslife-funfact-text { display: flex; flex-direction: column; gap: 2px; }
+.tedslife-funfact-label { font-family: var(--font-sans); font-size: 15px; font-weight: 700; color: var(--ink-800); }
+.tedslife-funfact-note { font-family: var(--font-sans); font-size: 13px; color: var(--ink-500); }
+.tedslife-bignum { display: flex; flex-direction: column; margin: 0 0 var(--space-4); }
+.tedslife-bignum-n { font-family: var(--font-display); font-size: clamp(40px, 6vw, 64px); font-weight: 600; line-height: 1; color: var(--brand-900); }
+.tedslife-bignum-l { font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--accent-700); margin-top: 4px; }
+.tedslife-bignum-note { font-family: var(--font-sans); font-size: 13px; font-style: italic; color: var(--ink-500); margin-top: 2px; }
+.tedslife-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin: var(--space-4) 0; }
+.tedslife-stat {
+  display: flex; flex-direction: column; align-items: center;
+  padding: var(--space-4); background: var(--tint-50); border: 1px solid var(--tint-200); border-radius: var(--radius);
+}
+.tedslife-stat-n { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); font-weight: 600; line-height: 1; color: var(--brand-900); }
+.tedslife-stat-l { font-family: var(--font-sans); font-size: 13px; font-weight: 600; color: var(--ink-500); margin-top: 6px; text-align: center; }
+.tedslife-outro { font-family: var(--font-display); font-style: italic; font-size: 18px; color: var(--ink-700); margin: var(--space-3) 0 0; }
+
+/* Photo rail — a captioned scrapbook of photos on the right of the stage */
+.tedslife-photos {
+  position: absolute; top: var(--space-6); right: var(--space-6); bottom: var(--space-6);
+  width: min(34%, 380px);
+  display: flex; flex-direction: column; justify-content: center;
+  gap: var(--space-3); pointer-events: none;
+}
+.tedslife-photo {
+  margin: 0; flex: 1 1 0; min-height: 0; max-height: 232px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #fff; border: 1px solid var(--ink-200);
+  border-radius: var(--radius); box-shadow: var(--shadow-float);
+  animation: tedslife-photoin 0.6s var(--ease-spring) both;
+  animation-delay: calc(var(--i, 0) * 0.12s + 0.15s);
+}
+.tedslife-photos.is-single { justify-content: center; }
+.tedslife-photos.is-single .tedslife-photo { flex: 0 1 auto; max-height: 460px; }
+.tedslife-photo-frame { flex: 1 1 auto; min-height: 0; position: relative; background: var(--ink-100); }
+.tedslife-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tedslife-photos.is-single .tedslife-photo-frame { aspect-ratio: 3 / 2; flex: 0 0 auto; }
+.tedslife-photo figcaption { flex: 0 0 auto; padding: 9px 12px 11px; display: flex; flex-direction: column; gap: 2px; }
+.tedslife-photo-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--brand-900); line-height: 1.15; }
+.tedslife-photo-note { font-family: var(--font-sans); font-size: 11.5px; line-height: 1.4; color: var(--ink-500); }
+@keyframes tedslife-photoin {
+  from { opacity: 0; transform: translateX(22px) rotate(1.2deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Controls */
+.tedslife-controls { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.tedslife-arrow {
+  width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--ink-200);
+  background: var(--paper-soft); color: var(--brand-900); font-size: 22px; line-height: 1; cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.18s var(--ease-spring), background-color 0.2s var(--ease-out);
+}
+.tedslife-arrow:hover:not(:disabled) { transform: translateY(-1px); background: #fff; }
+.tedslife-arrow:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+.tedslife-arrow:disabled { opacity: 0.35; cursor: default; }
+.tedslife-dots { display: flex; gap: 10px; align-items: center; }
+.tedslife-dot {
+  width: 10px; height: 10px; border-radius: 999px; border: none; padding: 0; background: var(--ink-200); cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), background-color 0.2s var(--ease-out);
+}
+.tedslife-dot:hover { background: var(--accent-300); }
+.tedslife-dot.is-active { background: var(--accent-700); transform: scale(1.35); }
+.tedslife-present { position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); }
+
+/* Fullscreen "Present" mode */
+#tedslife-deck:fullscreen,
+#tedslife-deck:-webkit-full-screen {
+  background: var(--paper); padding: var(--space-6);
+  display: flex; flex-direction: column; justify-content: center; gap: var(--space-5);
+  max-width: none; margin: 0;
+}
+#tedslife-deck:fullscreen .tedslife-stage { height: calc(100vh - 132px); }
+#tedslife-deck:-webkit-full-screen .tedslife-stage { height: calc(100vh - 132px); }
+
+@media (max-width: 720px) {
+  .tedslife-card.is-city { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); max-width: none; }
+  .tedslife-present { position: static; transform: none; margin-left: var(--space-2); }
+  .tedslife-photos { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tedslife-camera, .tedslife-route, .tedslife-card, .tedslife-photo,
+  .tedslife-card.is-title, .tedslife-card.is-numbers { transition: none !important; animation: none !important; }
+  .tedslife-pin.is-active .tedslife-pin-halo { animation: none; opacity: 0; }
+}
