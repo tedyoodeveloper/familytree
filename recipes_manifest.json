@@ -1,0 +1,25 @@
+{
+  "geometry": { "leftCx": 236, "pitchX": 413, "topCy": 474, "pitchY": 394, "radius": 131 },
+  "note": "names are row-major (index i -> r=floor(i/3), c=i%3). null = empty template slot (skip). kind 'takeout' = no ingredients/steps, notes only.",
+  "posters": [
+    { "n": 1,  "category": "Korean",        "kind": "recipe",  "names": ["Yukgaejang","Soon Tofu","Kimchi Jjigae","Gamjatang","Soybean Stew","Ox Bone Soup","Jjajangmyeon","Jjamppong","Miyeok Guk","Seafood Noodle Soup","Samgyetang","Galbi Tang"] },
+    { "n": 2,  "category": "Korean",        "kind": "recipe",  "names": ["Kimchi Fried Rice","Kimbap","Bibimbap","Pork Belly Wrap","Galbi Jjim","Galbi","Mandu","Bibim Naengmyeon","Shin Ramen","Naengmyeon","Pork Bulgogi","Pork Belly BBQ"] },
+    { "n": 3,  "category": "Korean Sides",  "kind": "recipe",  "names": ["Cucumbers","Bok Choy","Spinach","Bean Sprouts","Braised Tofu","Marinated Egg","Green Onion","Anchovies","Spicy Peppers","Sauteed Aster","Steamed Egg","Squash"] },
+    { "n": 4,  "category": "Korean Sides",  "kind": "recipe",  "names": ["Perilla Leaf","Jangjorim","Garlic Green Beans","Korean Pancake","Japchae","Potato Salad","Water Kimchi","Pickled Radish", null, null, null, null] },
+    { "n": 5,  "category": "Olive's Menu",  "kind": "recipe",  "names": ["Cucumbers","White Radish","Edamame","Corn","Chicken Nuggets","Popeyes","Pickles","Miso Soup","Pasta","Fruit","Kimbap","Roasted Vegetables"] },
+    { "n": 6,  "category": "Olive's Menu",  "kind": "recipe",  "names": ["Steak","Steamed Clams","Crab","Sweet Potatoes","Pepperoni Bites","Avocado","Pho","Beef Radish Soup","Jajangmyeon","Tofu","Fried Fish","Rice Balls"] },
+    { "n": 7,  "category": "Vietnamese",    "kind": "recipe",  "names": ["Pho","Bun Bo Hue","Bun Rieu","Hu Tieu","Ca Kho","Egg/Spring Rolls","Banh Mi","Bun Cha Gio Chay","Thit Kho Tau","Bo Kho","Bo Luc Lac","Com Tam"] },
+    { "n": 8,  "category": "Italian",       "kind": "recipe",  "names": ["Spaghetti","Bolognese","Meatballs","Chicken Piccata","Cioppino","Steamed Clams","Pizza","Zuppa Toscana","Shrimp Scampi","Chicken Cacciatore","Braised Shortribs","Carbonara"] },
+    { "n": 9,  "category": "Italian",       "kind": "recipe",  "names": ["Chicken Parmesan","Spicy Rice Sausage","Mushroom Chicken","Red Beans & Rice","Red Lentil Soup","Seafood Pasta","Wedding Soup","Pasta Fagioli Soup","Lasagna","Chicken Pasta Salad","Bruschetta","Stuffed Mushrooms"] },
+    { "n": 10, "category": "American",      "kind": "recipe",  "names": ["Steak","Hamburger","Garlic Fries","Gumbo","Chicken Wings","Shrimp & Grits","Chicken Sandwich","Breakfast","Meatloaf","Chili","Beef Stew","Crab"] },
+    { "n": 11, "category": "American",      "kind": "recipe",  "names": ["BBQ Chicken","Baked Salmon","Loaded Mashed Potatoes","Sandwich","Philly Cheesesteak","Fondant Potatoes","Baked Pork Ribs","Scalloped Potatoes","Brussel Sprouts","Sauteed Mushrooms","Chicken Noodle Soup","Fish and Chips"] },
+    { "n": 12, "category": "American",      "kind": "recipe",  "names": ["Steak Sandwich","Grilled Chicken Sandwich","Breakfast Sandwich","Roasted Broccoli","Avocado Toast","Deviled Eggs","Twice Baked Potatoes","Chili Beef Lettuce Wraps","Baked Lobster","Seared Scallops","Clam Chowder","Vegetable Soup"] },
+    { "n": 13, "category": "Salads",        "kind": "recipe",  "names": ["Mediterranean","Cobb","Mixed Green","Potato Salad","Iceberg Wedge","Chicken Caesar","Spinach","Kale","Roasted Beet","Chicken Salad","Chickpea","Fruit"] },
+    { "n": 14, "category": "Latin",         "kind": "recipe",  "names": ["Enchiladas","Tacos","Rice Bowl","Albondigas Soup","Nachos","Grilled Chicken","Ceviche","Huevos Rancheros","Burrito","Guacamole","Carne Asada","Guisada Stew"] },
+    { "n": 15, "category": "Asian",         "kind": "recipe",  "names": ["Japanese Curry","Omurice","Gyudon","Stir Fry Shrimp","Hotpot","Garlic Noodles","Mapo Tofu","Dimsum","Ramen","Soba Noodles","Poke Bowl","Beef w Broccoli"] },
+    { "n": 16, "category": "Asian",         "kind": "recipe",  "names": ["Ong Choy","Chinese Broccoli","Vege Stir Fry","Clams Oyster Sauce","Chow Fun","Hot & Sour Soup","Egg Drop Soup","Tom Yum Soup","Wonton Soup","Orange Chicken","Thai Curry","Steamed Sea Bass"] },
+    { "n": 17, "category": "Asian",         "kind": "recipe",  "names": ["Lemongrass Chicken","Hainan Chicken","Mongolian Beef","Steak Donburi","Spam Musubi Bake","Spicy Wontons","Sushi Bake","Chicken Adobo","Spicy Pork Noodles","Suon Nuong","Salmon Bites","Garlic Shrimp"] },
+    { "n": 18, "category": "Takeout",       "kind": "takeout", "names": ["Shine Thai","In-N-Out","Chick-fil-A","Jollibee","Majikku Ramen","Maple SF Chinese","Chipotle","Hawaiian BBQ","Koi Palace","Five Guys","Taqueria","Supreme / Nasty Pot"] },
+    { "n": 19, "category": "Desserts",      "kind": "recipe",  "names": ["Meet Fresh","Brownies","Cookies","Ice Cream","Boba","Banana Bread","Cheesecake","Fruit Cake","Milkshake", null, null, null] }
+  ]
+}
