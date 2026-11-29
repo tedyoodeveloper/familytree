@@ -7035,12 +7035,20 @@ body.is-admin .tree-page-head .page-emoji.is-empty::before {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M12 25V10m0 5c-4-5-8-5-10-5m10 1c4-4 7-5 10-5M12 10c-2-4-1-7 1-9M7 26h10' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .tree-page-head .page-emoji { margin-right: 0; padding: 0 3px; }
-.tree-nodes .node { border-color: #d7dfd1; border-radius: 14px; background: #fff; }
-.tree-nodes .node-photo { border-top-left-radius: 13px; border-top-right-radius: 13px; }
+.tree-nodes .node { border-color: #cdd7d3; border-radius: 8px; background: #fff; box-shadow: 0 2px 4px #192e2810, 0 5px 14px #192e2810; }
+.tree-nodes .node-photo { width: calc(100% - 10px); margin: 5px auto 0; aspect-ratio: 4/3; border-radius: 5px; }
+.tree-nodes .node-body { padding: 12px 13px; overflow-wrap: anywhere; }
+.tree-nodes .node-name { font: 650 18px/1.18 var(--font-sans, system-ui); letter-spacing: 0; color: #21332f; }
+.tree-nodes .node-international-name { font-size: 14px; color: #51625c; letter-spacing: 0; }
+.tree-nodes .node-relation { display: flex; align-items: center; gap: 5px; color: #55645f; font-size: 10px; letter-spacing: 0; }
+.tree-nodes .node-relation::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--gen-edge, #648575); }
+.node-identity-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px; border-top: 1px solid #e5ebe8; padding-top: 8px; margin-top: 10px; }
+.node-identity-footer .node-group, .node-identity-footer .node-flags { margin: 0; max-width: 100%; }
+.node-identity-footer .node-flags { flex-wrap: wrap; }
 .tree-nodes .node-photo.is-male { background-color: #e4ebe2; }
 .tree-nodes .node-photo.is-female { background-color: #eee7e8; }
 .tree-nodes .node-photo::after { background: linear-gradient(180deg, transparent 80%, rgba(23, 48, 40, .06)); }
-.tree-nodes .node-gen-bar { height: 3px; border-radius: 14px 14px 0 0; background: var(--gen, var(--brand-500)); }
+.tree-nodes .node-gen-bar { display: none; }
 .tree-nodes .node-group { background: #f2f5ee; border-color: #dbe3d6; color: #56694b; }
 .tree-nodes .node.is-selected { border-color: var(--brand-700); box-shadow: 0 0 0 3px #f0f3ed, 0 0 0 5px var(--brand-500), var(--shadow-lift); }
 .tree-nodes .node:focus-visible { outline: 3px solid var(--brand-500); outline-offset: 4px; }

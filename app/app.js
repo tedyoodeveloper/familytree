@@ -2700,7 +2700,7 @@ function relatedIdsFor(id) {
 }
 
 // -------------------- LAYOUT --------------------
-const NODE_W = 200, NODE_H = 280, X_GAP = 40, Y_GAP = 112;
+const NODE_W = 200, NODE_H = 280, X_GAP = 64, Y_GAP = 180;
 
 function computeGenerations() {
   const members = Store.membersList();
@@ -2859,25 +2859,26 @@ function autoLayout(orientation = Store.state.orientation || 'vertical', opts = 
   const adminMember   = (Auth.current && Auth.current !== 'admin-bootstrap') ? Auth.current : null;
   const adminMemberId = adminMember?.id || null;
   const adminLN       = (adminMember?.lastName || '').trim().toLowerCase();
-  const rootContainsAdminByBlood = (root) => {
-    if (!adminMemberId) return false;
+  const bloodDepth = (root, target) => {
+    if (!target) return -1;
     // Start with the root + their current spouse so we pick up the children
     // of either parent in the couple, but never walk further through any
     // spouse (which is how marriage-into-the-family was leaking through).
-    const queue = [root.id];
-    if (root.spouseId && Store.byId(root.spouseId)) queue.push(root.spouseId);
+    const queue = [[root.id, 0]];
+    if (root.spouseId && Store.byId(root.spouseId)) queue.push([root.spouseId, 0]);
     const seen = new Set();
     while (queue.length) {
-      const id = queue.shift();
+      const [id, level] = queue.shift();
       if (seen.has(id)) continue;
       seen.add(id);
-      if (id === adminMemberId) return true;
+      if (id === target) return level;
       const mm = Store.byId(id);
       if (!mm) continue;
-      (mm.childrenIds || []).forEach(cid => queue.push(cid));
+      (mm.childrenIds || []).forEach(cid => queue.push([cid, level + 1]));
     }
-    return false;
+    return -1;
   };
+  const rootContainsAdminByBlood = root => bloodDepth(root, adminMemberId) >= 0;
   const isAdminFamilyRoot = (root) => {
     if (rootContainsAdminByBlood(root)) return true;
     if (!adminLN) return false;
@@ -2901,12 +2902,35 @@ function autoLayout(orientation = Store.state.orientation || 'vertical', opts = 
       const bb = rootContainsAdminByBlood(b) ? 1 : 0;
       return ba - bb;
     }
-    return 0;
+    return Number(bloodDepth(b, adminMember?.spouseId) >= 0) - Number(bloodDepth(a, adminMember?.spouseId) >= 0);
   });
   let cursor = 0;
   roots.forEach(r => {
     if (placed.has(r.id)) return;
-    const w = layoutCouple(r.id, 0, cursor);
+    // An in-law branch can have fewer recorded generations. Align its
+    // ancestors to the spouse already placed, not to the oldest root.
+    const partner = Store.byId(adminMember?.spouseId);
+    const levels = partner && placed.has(partner.id) ? bloodDepth(r, partner.id) : -1;
+    const rootLevel = levels < 0 ? 0 : Math.round(((isVertical ? partner.y : partner.x) - 60) / (DEPTH_SIZE + DEPTH_GAP)) - levels;
+    const previous = levels > 0 ? new Set(placed) : null;
+    const w = layoutCouple(r.id, rootLevel, cursor);
+    if (previous && partner) {
+      const branch = all.filter(m => placed.has(m.id) && !previous.has(m.id));
+      const axis = isVertical ? 'x' : 'y', row = isVertical ? 'y' : 'x';
+      const parents = branch.filter(m => partner.parentIds?.includes(m.id) || m.childrenIds?.includes(partner.id));
+      if (parents.length) {
+        // Slide the entire branch together. Stop at the nearest occupied
+        // column in any generation; never cross a previously placed card.
+        let slide = Math.min(0, partner[axis] - parents.reduce((n, m) => n + m[axis], 0) / parents.length);
+        for (const m of branch) for (const id of previous) {
+          const other = Store.byId(id);
+          if (m[row] === other[row] && other[axis] < m[axis]) {
+            slide = Math.max(slide, Math.min(0, other[axis] + SIBLING_SIZE + SIBLING_GAP - m[axis]));
+          }
+        }
+        branch.forEach(m => { m[axis] += slide; });
+      }
+    }
     cursor += w + SIBLING_GAP * 2;
   });
   // anything not reached (cycles / orphans) → place after
@@ -2947,11 +2971,15 @@ const Canvas = {
   },
   apply() {
     this.world.style.transform = `translate(${this.tx}px, ${this.ty}px) scale(${this.scale})`;
-    this.el.style.setProperty('--tree-zoom', this.scale);
+    this.edges.style.setProperty('--tree-zoom', this.scale);
     $('#zoom-label').textContent = Math.round(this.scale * 100) + '%';
     Store.state.view = { scale: this.scale, tx: this.tx, ty: this.ty };
   },
   zoomTo(newScale, anchorX, anchorY) {
+    if (!this._zooming) this.spotlight(this._pinnedId || null);
+    this._zooming = true;
+    clearTimeout(this._zoomEnd);
+    this._zoomEnd = setTimeout(() => { this._zooming = false; }, 160);
     newScale = clamp(newScale, 0.1, 2.5);
     const rect = this.el.getBoundingClientRect();
     const cx = anchorX ?? rect.width / 2;
@@ -3175,14 +3203,22 @@ const Canvas = {
       const key = pairKey(a.id, b.id);
       if (pairs.has(key)) return;
       const [first, last] = [a, b].sort((m, n) => primary(m) - primary(n));
-      const directDepth = depth(first) + Math.min(height(first), height(last)) / 2;
+      const overlapTop = Math.max(depth(first), depth(last));
+      const overlapBottom = Math.min(depthEnd(first), depthEnd(last));
+      const midpoint = (overlapTop + overlapBottom) / 2;
       const directStart = primary(first) + breadth(first);
       const directEnd = primary(last);
-      const blocked = visibleMembers.some(m => m.id !== a.id && m.id !== b.id &&
-        primary(m) < directEnd && primary(m) + breadth(m) > directStart &&
-        depth(m) < directDepth + 6 && depthEnd(m) > directDepth - 6);
+      const obstacles = visibleMembers.filter(m => m.id !== a.id && m.id !== b.id &&
+        primary(m) < directEnd && primary(m) + breadth(m) > directStart);
+      // Try the middle first, then the closest clear band along both sides.
+      // Keep the heart clear of rounded corners and intervening cards.
+      const clearance = 18;
+      const directDepth = [midpoint, ...obstacles.flatMap(m => [depth(m) - clearance, depthEnd(m) + clearance])]
+        .sort((x, y) => Math.abs(x - midpoint) - Math.abs(y - midpoint))
+        .find(d => d >= overlapTop + clearance && d <= overlapBottom - clearance &&
+          obstacles.every(m => d <= depth(m) - clearance || d >= depthEnd(m) + clearance));
       let points, anchorP, anchorD;
-      if (Math.abs(depth(a) - depth(b)) < 1 && directEnd > directStart && !blocked) {
+      if (directDepth !== undefined && directEnd > directStart) {
         points = [[directStart, directDepth], [directEnd, directDepth]];
         anchorP = (directStart + directEnd) / 2;
         anchorD = directDepth;
@@ -3341,7 +3377,7 @@ const Canvas = {
       const aniso = !divorced && (a.anniversary || b.anniversary);
       if (aniso) {
         const years = yearsTogether(aniso);
-        if (years != null) lines.push(`<text class="spouse-years" ${memberAttr(ids)} x="${vertical ? mx + 20 : mx}" y="${vertical ? my + 4 : my + 25}" text-anchor="${vertical ? 'start' : 'middle'}">${years} yr${years === 1 ? '' : 's'}</text>`);
+        if (years != null) lines.push(`<text class="spouse-years" ${memberAttr(ids)} x="${mx}" y="${vertical ? my - 20 : my + 25}" text-anchor="middle">${years} yr${years === 1 ? '' : 's'}</text>`);
       }
     });
     this.edges.innerHTML = lines.join('');
@@ -3440,10 +3476,11 @@ const Canvas = {
       // connections; leaving falls back to whoever is pinned (drawer open)
       // or clears. Skipped while dragging cards in edit-layout mode.
       node.addEventListener('pointerenter', () => {
-        if (Store.state.editLayout) return;
+        if (Store.state.editLayout || Canvas._zooming) return;
         Canvas.spotlight(id);
       });
       node.addEventListener('pointerleave', () => {
+        if (Canvas._zooming) return;
         Canvas.spotlight(Canvas._pinnedId || null);
       });
     });
@@ -3606,7 +3643,6 @@ function nodeHTML(m) {
         ${relation ? `<div class="node-relation">${relation}</div>` : ''}
         <div class="node-name">${escape(displayName(m))}</div>
         ${m.internationalName ? `<div class="node-international-name" title="International name">${escape(m.internationalName)}</div>` : ''}
-        ${m.group ? `<div class="node-group">${escape(m.group)}</div>` : ''}
         ${ageStr ? `<div class="node-meta">
           <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           ${ageStr}
@@ -3616,7 +3652,7 @@ function nodeHTML(m) {
           ${escape(togetherStr)}
         </div>` : ''}
         ${plan529HTML}
-        ${flagsHTML}
+        ${m.group || flagsHTML ? `<div class="node-identity-footer">${m.group ? `<div class="node-group">${escape(m.group)}</div>` : ''}${flagsHTML}</div>` : ''}
       </div>
       ${toggleHTML}
       <button class="node-add" data-add-for="${m.id}" data-admin-only title="Add a relative connected to ${escape(m.firstName)}" aria-label="Add a relative">
@@ -10610,6 +10646,24 @@ function bindTreeToolbar() {
   on($('#btn-zoom-out'),   'click', () => Canvas.zoomTo(Canvas.scale / 1.2));
   on($('#btn-zoom-reset'), 'click', () => Canvas.zoomTo(1));
   on($('#btn-fit'),        'click', () => Canvas.fit());
+  on($('#btn-space-rows'), 'click', () => {
+    if (!Auth.isAdmin()) return;
+    const members = Store.membersList().slice().sort((a, b) => a.y - b.y);
+    let rowStart = -Infinity, shift = 0, bottom = -Infinity;
+    for (const member of members) {
+      if (member.y - rowStart > NODE_H / 2) {
+        rowStart = member.y;
+        shift = Math.max(shift, bottom + Y_GAP - rowStart);
+      }
+      member.y += shift;
+      bottom = Math.max(bottom, member.y + (Canvas._nodeHeights?.get(member.id) || NODE_H));
+    }
+    Store.state.manualLayout = true;
+    Store.save();
+    Canvas.renderAll();
+    Canvas.fit();
+    toast('Rows spaced. Branch order preserved.');
+  });
   on($('#btn-auto-layout'),'click', () => {
     // Explicit "Auto-arrange" wipes any manual positioning so the tree
     // returns to the algorithm-driven layout. If the user wants to fine-

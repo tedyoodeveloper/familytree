@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.92",
+    "date": "2026-11-29",
+    "title": "Portrait cards and clearer partner links",
+    "changes": ["Tree cards now emphasize names and portraits, with group and heritage details together. Partner lines use the nearest clear side-to-side path when cards are staggered."]
+  },
+  {
+    "version": "4.91",
+    "date": "2026-11-29",
+    "title": "Family Tree spacing and zoom",
+    "changes": ["Offset spouses can connect side to side, with a shared branch to their children. Auto-arrange leaves more room between generations and places a spouse's ancestry beside the focus family. Admins can space existing rows without changing branch order. Zoom gestures no longer trigger hover highlighting."]
+  },
+  {
     "version": "4.90",
     "date": "2026-07-28",
     "title": "Calendar — fix Week-view columns not lining up under the day headers",

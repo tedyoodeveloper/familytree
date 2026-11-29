@@ -51,6 +51,15 @@ const married = [
   member('c', 0, 392, { parentIds: ['a', 'b'] }), member('d', 240, 392, { parentIds: ['a', 'b'] })
 ];
 const vertical = render(married);
+const offset = render(married.map(m => m.id === 'b' ? { ...m, y: 18 } : m));
+const sideLink = points(offset.paths.find(p => p.class === 'edge spouse'));
+assert.deepEqual(sideLink, [[200, 149], [240, 149]], 'slightly uneven partners link across their facing sides');
+assert.ok(offset.family.some(p => points(p)[0].join() === '220,149'), 'shared children descend from the heart');
+const staggered = render(married.map(m => m.id === 'b' ? { ...m, y: 175 } : m));
+assert.deepEqual(points(staggered.paths.find(p => p.class === 'edge spouse')), [[200, 227.5], [240, 227.5]]);
+const obstructed = render([member('a', 0, 0, {spouseId:'b'}), member('b', 600, 0),
+  member('other', 300, 90)], 'vertical', undefined, new Map([['other', 100]]));
+assert.deepEqual(points(obstructed.paths.find(p => p.class === 'edge spouse')), [[200, 72], [600, 72]]);
 assert.equal(bars(vertical).length, 1, 'married parents share one sibling bar');
 assert.ok(points(bars(vertical)[0]).every(([, y]) => y > H && y < 392), 'couple sibling bar lies in the generation gap, below parent cards');
 assert.ok(vertical.elements.some(el => el.class === 'family-junction'), 'real branch joins have visible junction dots');
