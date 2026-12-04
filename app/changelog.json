@@ -1,5 +1,11 @@
 [
   {
+    "version": "4.93",
+    "date": "2026-12-04",
+    "title": "Security: locked-down sign-in library and Sky Hatch page headers",
+    "changes": ["The Supabase sign-in library now loads one exact version (2.120.0) with an integrity check, so the app refuses a changed copy from the CDN. Sky Hatch at tedyoo.com/sky now tells browsers not to show it inside other websites and keeps the microphone and location off."]
+  },
+  {
     "version": "4.92",
     "date": "2026-11-29",
     "title": "Portrait cards and clearer partner links",
