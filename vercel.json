@@ -2,46 +2,23 @@
   "redirects": [
     {
       "source": "/sky",
-      "destination": "/sky/",
-      "permanent": true
+      "destination": "https://starflakequest.com/",
+      "statusCode": 301
     },
     {
-      "source": "/sky/support/:page/",
-      "destination": "/sky/support/:page/index.html",
-      "permanent": false
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/sky/",
-      "destination": "https://skyhatch-godot.vercel.app/"
+      "source": "/sky/:path(.*)",
+      "destination": "https://starflakequest.com/:path",
+      "statusCode": 301
     },
     {
-      "source": "/sky/:path*",
-      "destination": "https://skyhatch-godot.vercel.app/:path*"
-    }
-  ],
-  "headers": [
+      "source": "/admin",
+      "destination": "https://starflakequest.com/admin",
+      "statusCode": 301
+    },
     {
-      "source": "/sky/(.*)",
-      "headers": [
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(self), microphone=(), geolocation=()"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "no-referrer"
-        }
-      ]
+      "source": "/admin/",
+      "destination": "https://starflakequest.com/admin",
+      "statusCode": 301
     }
   ]
 }
